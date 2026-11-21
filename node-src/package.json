@@ -1,0 +1,12 @@
+{
+  "name": "uranium-wol-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runs inside the Android app via nodejs-mobile (Node 18): WhatsApp (Baileys) listener that sends Wake-on-LAN",
+  "main": "main.js",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}
