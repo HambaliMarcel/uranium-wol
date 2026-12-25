@@ -26,8 +26,9 @@ internal data class PcState(
   /** The address that answered last. */
   val host: String = "",
   val onLan: Boolean = true,
-  /** Why the last command failed. Cleared by the next one. */
+  /** Why the last command failed. Cleared by the next one, and after a while. */
   val problem: String = "",
+  val problemAt: Long = since,
 ) {
   val busy get() = phase == Phase.WAKING || phase == Phase.STOPPING || phase == Phase.RESTARTING
 
@@ -47,6 +48,9 @@ internal object Pc {
   private const val WAKE_REPEAT_MS = 30_000L
   private const val DOWN_LIMIT_MS = 240_000L
   private const val DEFAULT_BOOT_MS = 60_000L
+  /** How long a problem stays on the screen. "Too soon" is over once the agent takes commands again. */
+  private const val PROBLEM_MS = 600_000L
+  private const val TOO_SOON_MS = 60_000L
   /** No computer boots this fast, so it was already on. */
   private const val ALREADY_ON_MS = 5_000L
 
@@ -101,13 +105,17 @@ internal object Pc {
     }
     synchronized(lock) {
       if (state !== current) return
+      val now = System.currentTimeMillis()
+      val limit = if (current.problem == "too-soon") TOO_SOON_MS else PROBLEM_MS
+      val recent = same && onLan == current.onLan && now - current.problemAt < limit
       set(PcState(
         phase = phase,
-        since = if (same) current.since else System.currentTimeMillis(),
+        since = if (same) current.since else now,
         bootedAt = bootedAt,
         host = answer?.host?.toString().orEmpty(),
         onLan = onLan,
-        problem = if (same) current.problem else "",
+        problem = if (recent) current.problem else "",
+        problemAt = current.problemAt,
       ))
     }
   }
@@ -281,7 +289,7 @@ internal object Pc {
   }
 
   private fun problem(outcome: Outcome) = synchronized(lock) {
-    if (!state.busy) set(state.copy(problem = outcome.code))
+    if (!state.busy) set(state.copy(problem = outcome.code, problemAt = System.currentTimeMillis()))
   }
 
   private fun finish(run: Int, outcome: Outcome, next: (Long) -> PcState) {
