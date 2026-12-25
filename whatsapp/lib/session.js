@@ -53,6 +53,7 @@ class Session extends EventEmitter {
 
   async start() {
     clearTimeout(this.#retry);
+    this.#retry = null;
     this.#drop();
     const run = ++this.#run; // a newer start() wins over one that is still waiting
     try {
@@ -102,6 +103,7 @@ class Session extends EventEmitter {
 
   #onConnection({ connection, qr, lastDisconnect }, creds) {
     if (qr && !isLinked(creds)) {
+      this.#retryMs = RETRY_MIN_MS;
       // Why the last link ended stays on screen until there is a new one
       this.#set({ state: 'unlinked', qr, error: this.state.error === 'logged-out' ? 'logged-out' : null });
       this.emit('ready');
@@ -120,14 +122,17 @@ class Session extends EventEmitter {
     this.#drop();
     if (code === DisconnectReason.loggedOut) {
       this.#wipe();
-      return this.#set({ state: 'unlinked', phone: null, qr: null, error: 'logged-out' });
+      this.#set({ state: 'unlinked', phone: null, qr: null, error: 'logged-out' });
+      if (this.#linking) this.#later();
+      return;
     }
     if (code === DisconnectReason.connectionReplaced || code === DisconnectReason.forbidden) {
       // Another client took over, or WhatsApp refused the account. Trying again on its own makes both worse.
       return this.#set({ state: 'error', qr: null, error: code === DisconnectReason.forbidden ? 'refused' : 'replaced' });
     }
     if (code === DisconnectReason.restartRequired) return this.start();
-    if (this.state.state === 'connected') this.#set({ state: 'connecting' });
+    // A QR code ends with the connection it came from
+    this.#set({ state: this.state.state === 'connected' ? 'connecting' : this.state.state, qr: null });
     this.#later();
   }
 
@@ -187,7 +192,11 @@ class Session extends EventEmitter {
   async pair(phone) {
     if (this.state.state === 'connected') throw new Error('already-linked');
     this.setLinking(true);
-    if (!this.state.qr) await once(this, 'ready', { signal: AbortSignal.timeout(READY_TIMEOUT_MS) });
+    if (!this.state.qr) {
+      const ready = once(this, 'ready', { signal: AbortSignal.timeout(READY_TIMEOUT_MS) });
+      if (this.#retry) this.start(); // someone is waiting, so skip the pause before the next attempt
+      await ready;
+    }
     const code = await this.#socket.requestPairingCode(phone);
     return `${code.slice(0, 4)}-${code.slice(4)}`;
   }

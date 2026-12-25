@@ -142,6 +142,20 @@ test('WhatsApp is left alone until someone opens the linking screen', async () =
   assert.equal((await t.until((m) => m.qr)).qr, 'qr-text');
 });
 
+test('a new code comes at once, also when the connection for the last one is gone', async () => {
+  const t = await start({ linked: false });
+  const codes = () => t.received.filter((m) => m.type === 'code' && m.code).length;
+  for (const [round, lost] of [408, 401, 408].entries()) {
+    t.tell({ type: 'pair', phone: OWNER });
+    while (t.baileys.sockets.length === round) await settle();
+    t.chat().ev.emit('connection.update', { qr: `qr-${round}` });
+    while (codes() === round) await settle();
+    t.chat().ev.emit('connection.update', closed(lost));
+    assert.equal(t.session.state.state, 'unlinked');
+    assert.equal(t.session.state.qr, null);
+  }
+});
+
 test('a logout wipes the session, a takeover does not reconnect', async () => {
   const t = await start();
   t.chat().ev.emit('connection.update', closed(440));
