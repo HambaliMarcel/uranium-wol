@@ -4,18 +4,16 @@ plugins {
 }
 
 group = 'expo.modules.uraniumnative'
-version = '0.0.1'
-
-def uwolAbis = (System.getenv('UWOL_ABIS') ?: 'arm64-v8a').split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+version = '2.0.0'
 
 android {
   namespace "expo.modules.uraniumnative"
   defaultConfig {
     versionCode 1
-    versionName "0.0.1"
+    versionName "2.0.0"
     ndk {
-      // libnode.so is only bundled for these ABIs (see scripts/prepare-node.js); default arm64 for phones
-      uwolAbis.each { a -> abiFilters.add(a) }
+      // scripts/prepare-node.js fetches libnode.so for the same list
+      abiFilters.addAll((System.getenv('UWOL_ABIS') ?: 'arm64-v8a').split(','))
     }
     externalNativeBuild {
       cmake {
@@ -28,7 +26,7 @@ android {
       path "CMakeLists.txt"
     }
   }
-  lintOptions {
+  lint {
     abortOnError false
   }
 }

@@ -1,12 +1,7 @@
-// ABIs to build. Phones are arm64-v8a. The "emulator" EAS profile sets UWOL_ABIS=x86_64 for the Android emulator.
-const abis = (process.env.UWOL_ABIS || 'arm64-v8a').split(',').map((s) => s.trim()).filter(Boolean);
+// Android 8 is the oldest version that can hash the passphrase with SHA-256. Phones get arm64. The "emulator" build profile sets UWOL_ABIS=x86_64.
+const abis = (process.env.UWOL_ABIS || 'arm64-v8a').split(',');
 
 module.exports = ({ config }) => ({
   ...config,
-  plugins: [
-    [
-      'expo-build-properties',
-      { android: { usesCleartextTraffic: true, buildArchs: abis } },
-    ],
-  ],
+  plugins: [...config.plugins, ['expo-build-properties', { android: { minSdkVersion: 26, buildArchs: abis } }]],
 });
