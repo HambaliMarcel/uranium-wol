@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="uwol_channel">WhatsApp listener</string>
+  <string name="uwol_listening">Listening for WhatsApp commands</string>
+  <string name="uwol_listening_detail">Has to keep running so a message can wake the computer</string>
+  <string name="uwol_notification_access">Uranium WOL: wake by WhatsApp notification</string>
+  <string name="uwol_chat_on">%1$s is on.</string>
+  <string name="uwol_chat_on_since">%1$s has been on since %2$s.</string>
+  <string name="uwol_chat_off">%1$s is off, or the phone at home cannot reach it.</string>
+  <string name="uwol_chat_no_answer">%1$s did not answer within 3 minutes. Check its power and network cable.</string>
+  <string name="uwol_chat_no_lan">The phone is not on the home Wi-Fi, so it could not send the signal.</string>
+  <string name="uwol_chat_unreachable">%1$s does not answer, so there was nothing to turn off.</string>
+  <string name="uwol_chat_cancelled">Cancelled.</string>
+  <string name="uwol_chat_failed">That did not work (%1$s). The app at home has the details.</string>
+</resources>

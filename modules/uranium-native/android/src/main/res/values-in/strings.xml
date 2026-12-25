@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="uwol_channel">Penerima WhatsApp</string>
+  <string name="uwol_listening">Menunggu perintah WhatsApp</string>
+  <string name="uwol_listening_detail">Harus tetap jalan supaya komputer bisa dinyalakan lewat chat</string>
+  <string name="uwol_notification_access">Uranium WOL: nyalakan lewat notifikasi WhatsApp</string>
+  <string name="uwol_chat_on">%1$s menyala.</string>
+  <string name="uwol_chat_on_since">%1$s menyala sejak %2$s.</string>
+  <string name="uwol_chat_off">%1$s mati, atau tidak terjangkau dari HP di rumah.</string>
+  <string name="uwol_chat_no_answer">%1$s belum menjawab setelah 3 menit. Cek listrik dan kabel jaringannya.</string>
+  <string name="uwol_chat_no_lan">HP di rumah sedang tidak di WiFi, jadi sinyalnya tidak terkirim.</string>
+  <string name="uwol_chat_unreachable">%1$s tidak menjawab, jadi tidak ada yang bisa dimatikan.</string>
+  <string name="uwol_chat_cancelled">Dibatalkan.</string>
+  <string name="uwol_chat_failed">Tidak berhasil (%1$s). Rinciannya ada di aplikasi.</string>
+</resources>

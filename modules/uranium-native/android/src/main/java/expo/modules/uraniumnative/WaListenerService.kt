@@ -6,68 +6,46 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 /**
- * Watches WhatsApp notifications. When one contains the trigger text (default
- * "/nyalain-pc-uranium") it sends the Wake-on-LAN magic packet directly from native code,
- * so it works even when the app UI is closed.
+ * Wakes the computer when a WhatsApp notification shows the wake command. Works without linking an account, and stands
+ * in while the link is down. It can only wake: a notification does not prove who wrote it.
+ *
+ * The class name is part of the permission Android stores, so renaming it would silently revoke access.
  */
 class WaListenerService : NotificationListenerService() {
+  private var handled = ""
 
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
-    if (sbn == null) return
-    if (sbn.packageName !in WA_PACKAGES) return
-    val n = sbn.notification ?: return
-    if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+    val notification = sbn?.notification ?: return
+    if (sbn.packageName !in WHATSAPP || notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+    if (System.currentTimeMillis() - notification.`when` > MAX_AGE_MS || Chat.connected) return
 
-    val prefs = WolPrefs(applicationContext)
-    val trigger = prefs.trigger.trim()
-    if (trigger.isEmpty()) return
+    val store = Store(this)
+    val word = store.words.optString("wake").trim()
+    if (word.isEmpty() || texts(notification.extras).none { it.trim().equals(word, ignoreCase = true) }) return
 
-    val extras = n.extras ?: return
-    val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+    // WhatsApp posts the same notification again when something else about the chat changes
+    val id = "${sbn.key} ${notification.`when`}"
+    if (id == handled) return
+    handled = id
 
-    val sender = prefs.sender.trim()
-    if (sender.isNotEmpty() && !title.contains(sender, ignoreCase = true)) return
-
-    if (collectTexts(extras).none { it.contains(trigger, ignoreCase = true) }) return
-
-    val now = System.currentTimeMillis()
-    synchronized(lock) {
-      if (now - lastTrigger < COOLDOWN_MS) return
-      lastTrigger = now
+    // WhatsApp shows a number for unknown senders and the name from the address book for the rest. Only a number can
+    // be compared, so with a list of allowed numbers a saved contact is refused here.
+    val title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+    if (store.allow.isNotEmpty() && title.filter(Char::isDigit) !in store.allow) {
+      store.log("wake", "notification", title, Outcome(false, "denied-sender"))
+      return
     }
-
-    val appContext = applicationContext
-    Thread {
-      val p = WolPrefs(appContext)
-      try {
-        val count = WolSender.send(p.mac, p.targetList())
-        p.addLog("WhatsApp", "Magic packet terkirim ($count paket) dari chat \"$title\"", true)
-      } catch (e: Exception) {
-        p.addLog("WhatsApp", "Gagal kirim: ${e.message}", false)
-      }
-    }.start()
+    Pc.wake(applicationContext, "notification", title)
   }
 
   @Suppress("DEPRECATION")
-  private fun collectTexts(extras: Bundle): List<String> {
-    val out = ArrayList<String>()
-    extras.getCharSequence(Notification.EXTRA_TEXT)?.let { out.add(it.toString()) }
-    extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.let { out.add(it.toString()) }
-    extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { out.add(it.toString()) }
-    try {
-      extras.getParcelableArray("android.messages")?.forEach { p ->
-        (p as? Bundle)?.getCharSequence("text")?.let { out.add(it.toString()) }
-      }
-    } catch (e: Exception) {
-      // ignore malformed message bundles
-    }
-    return out
+  private fun texts(extras: Bundle): List<String> {
+    val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
+    return listOfNotNull(extras.getCharSequence(Notification.EXTRA_TEXT), messages?.getCharSequence("text")).map { it.toString() }
   }
 
-  companion object {
-    private val WA_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
-    private const val COOLDOWN_MS = 15_000L
-    private val lock = Any()
-    private var lastTrigger = 0L
+  private companion object {
+    val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
+    const val MAX_AGE_MS = 120_000L
   }
 }

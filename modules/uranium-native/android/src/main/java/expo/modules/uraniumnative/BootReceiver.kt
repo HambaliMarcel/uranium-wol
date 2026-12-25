@@ -3,18 +3,12 @@ package expo.modules.uraniumnative
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 
-/** Restarts the WhatsApp listener after the phone reboots or the app is updated. */
+/** Brings the WhatsApp listener back after a reboot or an app update. */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent?) {
-    val action = intent?.action ?: return
-    if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-    if (!WolPrefs(context).nodeEnabled) return
-    try {
-      NodeService.start(context)
-    } catch (e: Exception) {
-      Log.e("UraniumNode", "Could not start NodeService after boot", e)
+    if (intent?.action == Intent.ACTION_BOOT_COMPLETED || intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+      ListenerService.sync(context)
     }
   }
 }

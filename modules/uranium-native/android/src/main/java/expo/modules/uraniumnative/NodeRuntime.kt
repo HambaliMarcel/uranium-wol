@@ -1,88 +1,65 @@
 package expo.modules.uraniumnative
 
 import android.content.Context
+import android.os.Process
 import android.system.Os
 import android.util.Log
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
-/**
- * Embedded Node.js (nodejs-mobile, Node 18) that runs the Baileys WhatsApp listener (node-src/main.js).
- * Node can only be started once per process; if it ever exits we kill the process so the sticky
- * foreground service restarts everything from scratch.
- */
-object NodeRuntime {
-  const val PORT = 18734
+/** Unpacks whatsapp/ and runs it on nodejs-mobile (Node 18). Lives in the `:whatsapp` process. */
+internal object NodeRuntime {
   private const val TAG = "UraniumNode"
-
-  private var started = false
-
-  @Volatile
-  var lastError: String? = null
 
   external fun startNodeWithArguments(args: Array<String>): Int
 
-  fun ensureStarted(context: Context) {
-    synchronized(this) {
-      if (started) return
-      started = true
-    }
-    val appContext = context.applicationContext
+  fun dataDir(context: Context) = File(context.filesDir, "node-data")
+  fun socket(context: Context) = File(dataDir(context), "app.sock")
+
+  fun start(context: Context) {
+    val app = context.applicationContext
     Thread(null, {
       try {
-        run(appContext)
-      } catch (t: Throwable) {
-        lastError = t.message ?: t.toString()
-        Log.e(TAG, "Node failed to start", t)
-        synchronized(this) { started = false }
+        val project = install(app)
+        dataDir(app).mkdirs()
+        Os.setenv("HOME", app.filesDir.path, true)
+        Os.setenv("TMPDIR", app.cacheDir.path, true)
+        System.loadLibrary("node")
+        System.loadLibrary("uranium-node-bridge")
+        val code = startNodeWithArguments(arrayOf("node", File(project, "main.js").path, dataDir(app).path, socket(app).path))
+        Log.e(TAG, "Node exited with code $code")
+      } catch (e: Throwable) {
+        Log.e(TAG, "Node did not start", e)
       }
+      Process.killProcess(Process.myPid())
     }, "node-main", 4L * 1024 * 1024).start()
   }
 
-  private fun run(context: Context) {
-    val projectDir = File(context.filesDir, "nodejs-project")
-    val versionFile = File(context.filesDir, "nodejs-project.version")
-    val assetVersion = context.assets.open("nodejs-project.version").bufferedReader().use { it.readText().trim() }
-
-    val installed = if (versionFile.exists()) versionFile.readText().trim() else ""
-    if (!projectDir.exists() || installed != assetVersion) {
-      Log.i(TAG, "Extracting nodejs-project ($assetVersion)")
-      projectDir.deleteRecursively()
-      unzipAsset(context, "nodejs-project.zip", projectDir)
-      versionFile.writeText(assetVersion)
-    }
-
-    val dataDir = File(context.filesDir, "node-data").apply { mkdirs() }
-    Os.setenv("HOME", context.filesDir.absolutePath, true)
-    Os.setenv("TMPDIR", context.cacheDir.absolutePath, true)
-
-    System.loadLibrary("node")
-    System.loadLibrary("uranium-node-bridge")
-
-    val token = WolPrefs(context).nodeToken
-    val args = arrayOf("node", File(projectDir, "main.js").absolutePath, dataDir.absolutePath, PORT.toString(), token)
-    Log.i(TAG, "Starting Node")
-    val code = startNodeWithArguments(args)
-    Log.e(TAG, "Node exited with code $code, restarting process")
-    android.os.Process.killProcess(android.os.Process.myPid())
+  /** The bundle is unpacked again whenever the app brings a different one. */
+  private fun install(context: Context): File {
+    val target = File(context.filesDir, "nodejs-project")
+    val marker = File(context.filesDir, "nodejs-project.version")
+    val version = context.assets.open("nodejs-project.version").bufferedReader().use { it.readText().trim() }
+    if (target.isDirectory && marker.exists() && marker.readText().trim() == version) return target
+    marker.delete()
+    target.deleteRecursively()
+    unzip(context, target)
+    marker.writeText(version)
+    return target
   }
 
-  private fun unzipAsset(context: Context, assetName: String, destDir: File) {
-    destDir.mkdirs()
-    val destRoot = destDir.canonicalPath + File.separator
-    ZipInputStream(context.assets.open(assetName).buffered()).use { zip ->
-      var entry = zip.nextEntry
-      while (entry != null) {
-        val out = File(destDir, entry.name)
-        if (!out.canonicalPath.startsWith(destRoot)) throw SecurityException("Bad zip entry: ${entry.name}")
-        if (entry.isDirectory) {
-          out.mkdirs()
-        } else {
-          out.parentFile?.mkdirs()
-          out.outputStream().use { zip.copyTo(it) }
+  private fun unzip(context: Context, target: File) {
+    val root = target.canonicalPath + File.separator
+    ZipInputStream(context.assets.open("nodejs-project.zip").buffered()).use { zip ->
+      generateSequence { zip.nextEntry }.forEach { entry ->
+        val file = File(target, entry.name)
+        if (!file.canonicalPath.startsWith(root)) throw IOException("entry outside the folder: ${entry.name}")
+        if (entry.isDirectory) file.mkdirs()
+        else {
+          file.parentFile?.mkdirs()
+          file.outputStream().use { zip.copyTo(it) }
         }
-        zip.closeEntry()
-        entry = zip.nextEntry
       }
     }
   }

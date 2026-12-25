@@ -7,29 +7,43 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-  <application>
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+  </queries>
+
+  <!-- The private folder holds the WhatsApp session and the computer's secret. Neither belongs in a backup or on a new phone. -->
+  <application
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/uwol_no_backup"
+    android:fullBackupContent="false">
     <service
-      android:name="expo.modules.uraniumnative.WaListenerService"
+      android:name=".ListenerService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Listens for WhatsApp messages that ask to wake a computer on the home network" />
+    </service>
+
+    <service
+      android:name=".NodeService"
+      android:exported="false"
+      android:process=":whatsapp" />
+
+    <service
+      android:name=".WaListenerService"
       android:exported="true"
-      android:label="Uranium WOL"
+      android:label="@string/uwol_notification_access"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter>
         <action android:name="android.service.notification.NotificationListenerService" />
       </intent-filter>
     </service>
 
-    <service
-      android:name="expo.modules.uraniumnative.NodeService"
-      android:exported="false"
-      android:foregroundServiceType="specialUse">
-      <property
-        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="Keeps a local WhatsApp listener running so a chat message can send a Wake-on-LAN packet" />
-    </service>
-
     <receiver
-      android:name="expo.modules.uraniumnative.BootReceiver"
-      android:exported="true">
+      android:name=".BootReceiver"
+      android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
