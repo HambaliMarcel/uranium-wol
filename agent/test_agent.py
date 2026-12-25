@@ -54,12 +54,19 @@ class GateTest(unittest.TestCase):
         self.assertEqual(self.status(request()), 200)
         self.assertEqual(self.status(request()), 403)
 
-    def test_cooldown_spares_status_and_abort(self):
+    def test_cooldown_spares_status(self):
         self.assertEqual(self.status(request("restart", nonce="1" * 32)), 200)
         self.assertEqual(self.status(request("shutdown", nonce="2" * 32)), 429)
-        self.assertEqual(self.status(request("abort", nonce="3" * 32)), 200)
+        self.assertEqual(self.status(request("status", nonce="3" * 32)), 200)
+        self.assertEqual(self.status(request("shutdown", nonce="4" * 32)), 429)
         self.now += COOLDOWN_S
-        self.assertEqual(self.status(request("shutdown", ts=int(self.now), nonce="4" * 32)), 200)
+        self.assertEqual(self.status(request("shutdown", ts=int(self.now), nonce="5" * 32)), 200)
+
+    def test_abort_ends_the_cooldown(self):
+        self.assertEqual(self.status(request("shutdown", nonce="1" * 32)), 200)
+        self.assertEqual(self.status(request("abort", nonce="2" * 32)), 200)
+        self.assertEqual(self.status(request("shutdown", nonce="3" * 32)), 200)
+        self.assertEqual(self.status(request("shutdown", nonce="4" * 32)), 429)
 
     def test_guessing_blocks_the_address(self):
         for _ in range(BAD_SIGNATURES):

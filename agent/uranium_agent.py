@@ -119,7 +119,9 @@ class Gate:
             if nonce in self.nonces:
                 return 403, {"message": "nonce already used", "server_ts": int(now)}
             self.nonces[nonce] = now
-            if cmd not in FREE:
+            if cmd == "abort":
+                self.last_action = 0.0  # nothing happened after all, so the next command need not wait
+            elif cmd not in FREE:
                 wait = COOLDOWN_S - (now - self.last_action)
                 if wait > 0:
                     return 429, {"message": "too soon", "retry_after_s": int(wait) + 1}

@@ -44,7 +44,7 @@ Every answer has `ok` and `message`.
 | 400 | Not a valid request | |
 | 401 | Wrong signature | |
 | 403 | Address not allowed, `ts` more than 60 s off, or `nonce` used before | `server_ts` for the last two |
-| 429 | Less than 60 s after the previous command. `status` and `abort` are never held back | `retry_after_s` |
+| 429 | Less than 60 s after the previous command. `status` and `abort` are never held back, and `abort` ends the wait | `retry_after_s` |
 | 500 | The command itself failed | `cmd` |
 
 The agent answers private addresses and Tailscale (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`) only. An address that sends
