@@ -82,7 +82,9 @@ export const uranium: Uranium = {
   },
   run: (command) => {
     clearTimeout(timer);
-    if (command === 'abort' || command === 'restart-nic') return log(command, 'done'), pc({ phase: 'on', bootedAt: now - 194 * MINUTE });
+    if (command === 'abort') log(state.pc.phase === 'restarting' ? 'restart' : 'shutdown', 'cancelled');
+    if (command === 'restart-nic') log(command, 'done');
+    if (command === 'abort' || command === 'restart-nic') return pc({ phase: 'on', bootedAt: now - 194 * MINUTE });
     const until = Date.now() + 30_000;
     pc({ phase: command === 'restart' ? 'restarting' : 'stopping', until });
   },

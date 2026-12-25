@@ -10,7 +10,6 @@ const ICONS: Record<string, IconName> = {
   shutdown: 'power',
   restart: 'restart',
   'restart-nic': 'lan',
-  abort: 'close',
   status: 'info',
   link: 'unlink',
 };
@@ -20,7 +19,7 @@ export function describe(entry: LogEntry): { icon: IconName; tone: Tone; result:
   const refused = !entry.ok && /denied|missing|locked|late/.test(entry.code);
   const action = t.log.action[entry.action] ?? entry.action;
   return {
-    icon: refused ? 'lock' : entry.ok ? ICONS[entry.action] ?? 'info' : 'error',
+    icon: refused ? 'lock' : entry.code === 'cancelled' ? 'close' : entry.ok ? ICONS[entry.action] ?? 'info' : 'error',
     tone: refused ? 'warn' : entry.ok ? 'neutral' : 'danger',
     result: (t.log.result[entry.code] ?? t.log.result.other)(action, entry.ms),
     by: t.log.by(entry.source, entry.from),

@@ -43,6 +43,8 @@ internal data class PcState(
  */
 internal object Pc {
   private const val POLL_MS = 2_000L
+  /** During a countdown, so that Cancel shows at once. */
+  private const val TICK_MS = 250L
   private const val WATCH_S = 10L
   private const val WAKE_LIMIT_MS = 180_000L
   private const val WAKE_REPEAT_MS = 30_000L
@@ -72,8 +74,10 @@ internal object Pc {
 
   private fun set(next: PcState) {
     state = next
-    listeners.forEach { it() }
+    changed()
   }
+
+  private fun changed() = listeners.forEach { it() }
 
   /** Keeps the state fresh while the app is on screen. */
   fun watch(context: Context, on: Boolean) = synchronized(lock) {
@@ -142,7 +146,7 @@ internal object Pc {
     }
     val entry = store.log("wake", source, from, Outcome(true, "working"))
     pool.execute {
-      val outcome = attempt { bringUp(context, store, run) } ?: return@execute
+      val outcome = attempt { bringUp(context, store, run) } ?: return@execute cancelled(store, entry)
       store.amend(entry, outcome)
       finish(run, outcome) { now ->
         when {
@@ -194,9 +198,10 @@ internal object Pc {
         return@execute check(context)
       }
       if (command == "abort") {
-        store.log(command, source, from, outcome)
+        // When it works, the entry of the command it stopped says so
+        if (!outcome.ok) store.log(command, source, from, outcome)
         done?.invoke(outcome)
-        if (outcome.ok) cancelled(outcome.detail) else problem(outcome)
+        if (outcome.ok) stayOn(outcome.detail) else problem(outcome)
         return@execute
       }
       val down = command == "shutdown" || command == "restart"
@@ -214,9 +219,8 @@ internal object Pc {
         set(PcState(phase, now, now + outcome.ms, store.typicalBootMs() ?: DEFAULT_BOOT_MS, host = outcome.detail))
       }
       val entry = store.log(command, source, from, Outcome(true, "working"))
-      val end = attempt { follow(context, store, command, outcome.ms, run) }
-      store.amend(entry, end ?: Outcome(false, "cancelled"))
-      if (end == null) return@execute
+      val end = attempt { follow(context, store, command, outcome.ms, run) } ?: return@execute cancelled(store, entry)
+      store.amend(entry, end)
       finish(run, end) { now ->
         if (end.code == "off" || end.code == "no-answer") PcState(Phase.OFF, now, problem = if (end.ok) "" else end.code)
         else PcState(Phase.ON, now, host = end.detail, problem = if (end.ok) "" else end.code)
@@ -255,7 +259,7 @@ internal object Pc {
     var misses = 0
     var wentDown = false
     while (run == job) {
-      Thread.sleep(POLL_MS)
+      Thread.sleep(if (SystemClock.elapsedRealtime() - started < delayMs) TICK_MS else POLL_MS)
       val elapsed = SystemClock.elapsedRealtime() - started
       if (elapsed < delayMs) continue
       val answer = try {
@@ -282,7 +286,12 @@ internal object Pc {
     return ++job
   }
 
-  private fun cancelled(host: String) = synchronized(lock) {
+  private fun cancelled(store: Store, entry: Long) {
+    store.amend(entry, Outcome(true, "cancelled"))
+    changed()
+  }
+
+  private fun stayOn(host: String) = synchronized(lock) {
     if (state.phase != Phase.STOPPING && state.phase != Phase.RESTARTING) return@synchronized
     begin(null)
     set(PcState(Phase.ON, host = host))
