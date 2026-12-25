@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # The postinstall script fetches what only an Android build needs
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:app
+
+  whatsapp:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [18, 24] # 18 is what runs on the phone
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: whatsapp/package-lock.json
+      - run: npm ci --prefix whatsapp --ignore-scripts
+      - run: npm test --prefix whatsapp
+
+  agent:
+    runs-on: windows-2025
+    strategy:
+      matrix:
+        python: ['3.10', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s agent
+      - run: Invoke-ScriptAnalyzer agent/install.ps1 -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions -EnableExit
+
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # kotlinc and java come with the runner image
+      - run: node scripts/test-native.js
