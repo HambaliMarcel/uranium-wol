@@ -1,4 +1,4 @@
-import { Easing, StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
+import { Easing, Platform, StyleSheet, useColorScheme, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * The Clean style of affectUI, scaled up for a phone: white surfaces on a near white ground, held by a hairline and a
@@ -74,13 +74,16 @@ export const toneOf = (theme: Theme, tone: Tone) =>
     danger: { ink: theme.danger, soft: theme.dangerSoft },
   })[tone];
 
-const inter = (weight: '400' | '500' | '600', fontSize: number, lineHeight: number, letterSpacing = 0) =>
+/** Android 8 only tells regular from bold. Asked for bold, it takes the semi-bold file. */
+export const STRONG = Platform.OS === 'android' && Platform.Version < 28 ? '700' : '600';
+
+const inter = (weight: '400' | '500' | typeof STRONG, fontSize: number, lineHeight: number, letterSpacing = 0) =>
   ({ fontFamily: 'Inter', fontWeight: weight, fontSize, lineHeight, letterSpacing }) satisfies TextStyle;
 
 /** Sizes are in sp and follow the font size of the phone. */
 export const type = {
-  display: inter('600', 30, 38, -0.7),
-  title: inter('600', 17, 24, -0.2),
+  display: inter(STRONG, 30, 38, -0.7),
+  title: inter(STRONG, 17, 24, -0.2),
   body: inter('400', 16, 24, -0.1),
   label: inter('500', 16, 22, -0.1),
   small: inter('400', 14, 20),

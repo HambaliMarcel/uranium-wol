@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { radius, raised, useTheme } from '@/theme';
+import { radius, raised, STRONG, useTheme } from '@/theme';
 
 /** "ABCD-1234" in one cell per character, the way WhatsApp asks for it. */
 export function PairingCode({ code }: { code: string }) {
@@ -24,6 +24,6 @@ export function PairingCode({ code }: { code: string }) {
 const styles = StyleSheet.create({
   code: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cell: { flex: 1, height: 50, borderRadius: radius.small, alignItems: 'center', justifyContent: 'center' },
-  character: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
+  character: { fontSize: 20, lineHeight: 26, fontWeight: STRONG },
   dash: { width: 8, height: 1.5, borderRadius: 1 },
 });
