@@ -2,41 +2,85 @@
   "expo": {
     "name": "Uranium WOL",
     "slug": "uranium-wol",
-    "version": "1.0.0",
-    "orientation": "portrait",
+    "version": "2.0.0",
+    "scheme": "uraniumwol",
+    "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "platforms": [
-      "android"
+      "android",
+      "web"
     ],
     "android": {
       "package": "studio.terravolt.uraniumwol",
+      "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#1C1C1E",
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "id"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-light.png",
+          "imageWidth": 140,
+          "backgroundColor": "#FAFAFA",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#111112"
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Inter",
+                "fontDefinitions": [
+                  {
+                    "path": "node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+                    "weight": 600
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "aabae117-7b06-4c2d-9b24-cc732e50ab28"
       }
     },
-    "owner": "terravolt_studio",
-    "plugins": [
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true,
-            "buildArchs": [
-              "arm64-v8a"
-            ]
-          }
-        }
-      ]
-    ]
+    "owner": "terravolt_studio"
   }
 }
