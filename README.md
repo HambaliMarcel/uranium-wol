@@ -6,6 +6,13 @@ A Wake-on-LAN packet only works inside the home network. This app sends it from 
 presses the button or when you send that phone `/wake` on WhatsApp. It needs no cloud service and no open port on the
 router.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screens-dark.png">
+    <img src="docs/images/screens-light.png" alt="The home screen while the computer is off, starting and on, and the WhatsApp settings" width="100%">
+  </picture>
+</p>
+
 - Says "On" only after the computer answered, and how long it took.
 - Restarts and shuts down a Windows computer, with 30 seconds to cancel.
 - Reacts in the chat when a command is done, and says what went wrong when it is not.
