@@ -94,19 +94,24 @@ function LinkByCode({ chat }: { chat: Chat }) {
   const [phone, setPhone] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [again, setAgain] = useState(false);
 
   const getCode = () => {
     const digits = phone.replace(/\D/g, '');
     const wrong = digits.length < 8 || digits.startsWith('0');
     setInvalid(wrong);
-    if (!wrong) uranium.pair(digits);
+    if (wrong) return;
+    setCopied(false);
+    setAgain(false);
+    uranium.pair(digits);
   };
   const copy = async (code: string) => {
     await Clipboard.setStringAsync(code.replace('-', ''));
     setCopied(true);
   };
 
-  if (chat.code) {
+  // Codes run out, and numbers get mistyped
+  if (chat.code && !again) {
     return (
       <>
         <Text tone="muted">{t.whatsapp.codeSteps}</Text>
@@ -115,6 +120,7 @@ function LinkByCode({ chat }: { chat: Chat }) {
           <View style={styles.half}><Button icon={copied ? 'check' : 'copy'} label={copied ? t.whatsapp.copied : t.whatsapp.copy} onPress={() => copy(chat.code!)} /></View>
           <View style={styles.half}><Button kind="primary" label={t.whatsapp.openApp} onPress={() => uranium.open('whatsapp')} /></View>
         </View>
+        <Button label={t.whatsapp.newCode} onPress={() => setAgain(true)} />
       </>
     );
   }

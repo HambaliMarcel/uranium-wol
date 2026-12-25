@@ -177,6 +177,7 @@ export const en = {
     copy: 'Copy',
     copied: 'Copied',
     openApp: 'Open WhatsApp',
+    newCode: 'Get another code',
     qrSteps: 'On the other phone: WhatsApp, Linked devices, Link a device. Then scan this.',
     qrWait: 'Asking WhatsApp for a code',
     account: 'Account',

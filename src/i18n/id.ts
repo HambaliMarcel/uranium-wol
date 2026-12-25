@@ -176,6 +176,7 @@ export const id: Strings = {
     copy: 'Salin',
     copied: 'Tersalin',
     openApp: 'Buka WhatsApp',
+    newCode: 'Minta kode lain',
     qrSteps: 'Di HP yang satunya: WhatsApp, Perangkat tertaut, Tautkan perangkat. Lalu pindai kode ini.',
     qrWait: 'Meminta kode ke WhatsApp',
     account: 'Akun',
