@@ -18,7 +18,8 @@ for (const level of ['trace', 'debug', 'info', 'warn', 'error', 'fatal']) silent
 /** Nothing the socket does from now on counts. */
 const mute = (socket) => ['connection.update', 'messages.upsert', 'creds.update'].forEach((event) => socket?.ev.removeAllListeners(event));
 
-const isLinked = (creds) => Boolean(creds.me?.id && (creds.account || creds.registered));
+/** `me` is already known when a code is asked for. `account` only comes once the owner's phone agreed. */
+const isLinked = (creds) => Boolean(creds.me?.id && creds.account);
 const phoneOf = (creds) => creds.me.id.split(/[:@]/)[0];
 
 const toSeconds = (timestamp) =>
@@ -204,6 +205,7 @@ class Session extends EventEmitter {
   async unlink() {
     this.#run++; // a start() that is still waiting must not bring the account back
     clearTimeout(this.#retry);
+    this.setLinking(false, 0); // the linking screen turns it on again, and that has to count
     mute(this.#socket); // WhatsApp answers a logout like a lost link, but this one is on purpose
     if (this.state.state === 'connected') await this.#socket.logout().catch(() => {});
     this.#drop();
@@ -228,4 +230,4 @@ class Session extends EventEmitter {
   }
 }
 
-module.exports = { Session, isLinked };
+module.exports = { Session };

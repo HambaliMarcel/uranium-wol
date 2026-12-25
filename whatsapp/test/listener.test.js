@@ -39,11 +39,12 @@ function fakeBaileys(creds) {
   };
 }
 
-async function start({ linked = true } = {}) {
+const LINKED = { me: { id: `${OWNER}:7@s.whatsapp.net` }, account: {} };
+
+async function start(creds = { ...LINKED }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uwol-'));
   const name = `uwol-${process.pid}-${Math.random().toString(16).slice(2)}`;
   const address = process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : path.join(dir, 'b.sock');
-  const creds = linked ? { me: { id: `${OWNER}:7@s.whatsapp.net` }, account: {} } : {};
   const baileys = fakeBaileys(creds);
   const bridge = new Bridge(address);
   const session = new Session({ dir: path.join(dir, 'auth'), load: async () => baileys });
@@ -133,7 +134,7 @@ test('strangers get no reaction', async () => {
 });
 
 test('WhatsApp is left alone until someone opens the linking screen', async () => {
-  const t = await start({ linked: false });
+  const t = await start({});
   assert.equal(t.baileys.sockets.length, 0);
   t.tell({ type: 'pair', phone: OWNER });
   while (!t.baileys.sockets.length) await settle();
@@ -143,7 +144,7 @@ test('WhatsApp is left alone until someone opens the linking screen', async () =
 });
 
 test('a new code comes at once, also when the connection for the last one is gone', async () => {
-  const t = await start({ linked: false });
+  const t = await start({});
   const codes = () => t.received.filter((m) => m.type === 'code' && m.code).length;
   for (const [round, lost] of [408, 401, 408].entries()) {
     t.tell({ type: 'pair', phone: OWNER });
@@ -154,6 +155,30 @@ test('a new code comes at once, also when the connection for the last one is gon
     assert.equal(t.session.state.state, 'unlinked');
     assert.equal(t.session.state.qr, null);
   }
+});
+
+test('a link that broke off halfway is no link', async () => {
+  const t = await start({ me: { id: `${OWNER}@s.whatsapp.net` }, pairingCode: 'ABCD1234', registered: true });
+  assert.equal(t.session.state.state, 'unlinked');
+  assert.equal(t.session.state.phone, null);
+});
+
+test('a fresh link that never opened can be dropped and made again', async () => {
+  const creds = {};
+  const t = await start(creds);
+  t.tell({ type: 'link', on: true });
+  while (!t.baileys.sockets.length) await settle();
+  Object.assign(creds, LINKED);
+  t.chat().ev.emit('connection.update', closed(515));
+  while (t.baileys.sockets.length < 2) await settle();
+  assert.equal(t.session.state.state, 'connecting');
+  t.tell({ type: 'link', on: false }); // the linking screen closes itself
+  t.tell({ type: 'unlink' });
+  while (t.session.state.state !== 'unlinked') await settle();
+  for (const key of Object.keys(creds)) delete creds[key];
+  t.tell({ type: 'link', on: true });
+  await settle();
+  assert.equal(t.baileys.sockets.length, 3);
 });
 
 test('a logout wipes the session, a takeover does not reconnect', async () => {
