@@ -1,6 +1,18 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
-  }
+    "strict": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "uranium-native": [
+        "./modules/uranium-native"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "modules"
+  ]
 }
